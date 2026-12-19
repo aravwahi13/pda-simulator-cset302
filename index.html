@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDA Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#111;--line:#d4d4d4;--mute:#555;--g:#737373;--l:#d4d4d4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.55 'Source Sans 3',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+.hero{border-bottom:2px solid #111;padding:34px 16px 26px}
+.hero .in,.page{max-width:900px;margin:0 auto}
+.page{padding:8px 16px 50px}
+h1,h2{font-family:'Bricolage Grotesque',system-ui,sans-serif;margin:0}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.1}
+h2{font-size:20px;margin-bottom:6px}
+.hero p{color:#444;margin:8px 0 0;max-width:60ch}
+.sub{color:var(--mute);margin:2px 0}
+.card{border:1px solid var(--line);border-left:5px solid #111;border-radius:10px;padding:14px 18px 16px;margin:16px 0}
+p{margin:4px 0}
+label{font-weight:700;display:block;margin-top:8px;font-size:15px}
+select,input,textarea{font:inherit;padding:6px 10px;border:1px solid #999;border-radius:8px;background:#fff;color:var(--ink);max-width:100%}
+textarea{width:100%;font:14px/1.5 'JetBrains Mono',ui-monospace,Consolas,monospace;font-weight:700;min-height:150px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+button{font:inherit;font-weight:700;padding:7px 16px;border:0;border-radius:8px;background:#111;color:#fff;cursor:pointer}
+button.alt{background:#fff;color:#111;border:1px solid #111}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+.tiles{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.t{width:34px;height:40px;line-height:40px;text-align:center;font:700 18px 'JetBrains Mono',ui-monospace,Consolas,monospace;border-radius:8px}
+.t.x{background:#111;color:#fff}.t.y{background:var(--g);color:#fff}.t.z{background:var(--l);color:#111}
+.hero .t{width:30px;height:36px;line-height:36px;font-size:16px}
+.view{display:flex;flex-wrap:wrap;gap:30px;align-items:flex-start}
+.stack{display:flex;flex-direction:column;gap:3px;min-width:70px}
+.stack .t{width:70px}
+.stack .base{border-top:3px solid #111;text-align:center;font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
+th{text-align:left;background:#f1f1f1}
+td,th{border-bottom:1px solid var(--line);padding:5px 8px;word-break:break-all}
+tr.sel td{background:#111;color:#fff}
+tr[data-i]{cursor:pointer}
+.msg{font-weight:700}.tag{display:inline-block;padding:1px 12px;border-radius:12px;font-weight:700}
+.acc{background:#111;color:#fff}.rej{background:#fff;color:#111;border:1px solid #111}
+.scroll{overflow-x:auto}
+footer{margin-top:28px;color:var(--mute);font-size:14px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+<h1>PDA Lab</h1>
+<p>A pushdown automaton reads a string and uses a stack as memory. Choose a PDA, give it a string and step through the computation.</p>
+<div class="tiles" aria-hidden="true"><span class="t x">a</span><span class="t x">a</span><span class="t y">b</span><span class="t z">b</span></div>
+</div></header>
+<div class="page">
+
+<div class="card">
+<h2>1. Choose or write a PDA</h2>
+<div class="row">
+<div><label for="pre">Preset</label><select id="pre"></select></div>
+<div><label for="mode">Accept by</label><select id="mode"><option value="final">final state</option><option value="empty">empty stack</option></select></div>
+</div>
+<p id="note" class="sub"></p>
+<div class="row">
+<div><label for="st">Start state</label><input id="st" size="6"></div>
+<div><label for="z">Start stack symbol</label><input id="z" size="4" maxlength="1"></div>
+<div><label for="fs">Final states (comma separated)</label><input id="fs" size="12"></div>
+</div>
+<label for="tr">Transitions, one per line: state,input,top -&gt; newstate,push</label>
+<textarea id="tr" spellcheck="false"></textarea>
+<p class="sub">Use e for epsilon. The push string is written top first, so AZ puts A on top of Z. Writing e pops without pushing. Lines starting with # are ignored.</p>
+<p id="perr" class="msg"></p>
+</div>
+
+<div class="card">
+<h2>2. Give it an input string</h2>
+<div class="row">
+<div><label for="w">String (leave empty for the empty string)</label><input id="w" size="26" autocomplete="off" spellcheck="false"></div>
+<button id="run" type="button">Run PDA</button>
+<button id="ea" class="alt" type="button">Accepting example</button>
+<button id="er" class="alt" type="button">Rejecting example</button>
+</div>
+</div>
+
+<div class="card">
+<h2>3. Result and step-by-step run</h2>
+<p id="res" class="sub">Press Run PDA to see the computation.</p>
+<div id="ctl" class="row" hidden>
+<button id="prev" class="alt" type="button">Previous</button>
+<button id="next" type="button">Next</button>
+<span id="pos" class="sub"></span>
+</div>
+<div id="vw" class="view"></div>
+<div class="scroll"><table id="steps"></table></div>
+</div>
+
+<footer>CSET302 Simulator Design · Faculty: Mr Bhupendr Kumar · Amarjeet Kashyap (S24CSEU1968), Payal Kaushik (S24CSEU1669), Arav Wahi (S24CSEU1949), Sahil Yadav (S24CSEU1559).<br>The search explores up to 4000 configurations, so very long loops of epsilon moves are cut off.</footer>
+</div>
+<script>
+/*CORE*/
+const LIMIT=4000;
+function parse(txt){const T=[],err=[];txt.split('\n').forEach((ln,k)=>{ln=ln.trim();if(!ln||ln[0]==='#')return;
+ const m=ln.match(/^([^,\s]+)\s*,\s*([^,\s]+)\s*,\s*([^,\s]+)\s*(?:->|→)\s*([^,\s]+)\s*,\s*(\S+)$/);
+ const e=s=>(s==='e'||s==='ε')?'':s;
+ if(!m||m[3].length!==1||e(m[2]).length>1){err.push('Line '+(k+1)+' is not valid: '+ln);return}
+ T.push({q:m[1],a:e(m[2]),s:m[3],r:m[4],p:e(m[5])})});return{T,err}}
+function sim(T,w,start,Z,F,mode){
+ const nodes=[{q:start,i:0,s:Z,par:-1,t:null}],seen=new Set([start+'|0|'+Z]);let found=-1,best=0,cut=false;
+ for(let h=0;h<nodes.length;h++){
+  if(nodes.length>=LIMIT){cut=true;break}
+  const n=nodes[h],b=nodes[best];
+  if(n.i>b.i||(n.i===b.i&&n.s.length<b.s.length))best=h;
+  if(n.i===w.length&&(mode==='final'?F.has(n.q):n.s===''))return{found:h,nodes,best,cut};
+  if(!n.s)continue;
+  for(const t of T){
+   if(t.q!==n.q||t.s!==n.s[0])continue;
+   if(t.a&&t.a!==w[n.i])continue;
+   const m={q:t.r,i:n.i+(t.a?1:0),s:t.p+n.s.slice(1),par:h,t};
+   if(m.s.length>60)continue;
+   const k=m.q+'|'+m.i+'|'+m.s;if(seen.has(k))continue;seen.add(k);nodes.push(m)}}
+ return{found:-1,nodes,best,cut}}
+function pathOf(r){let i=r.found>=0?r.found:r.best;const p=[];while(i>=0){p.push(r.nodes[i]);i=r.nodes[i].par}return p.reverse()}
+/*END*/
+const $=id=>document.getElementById(id);
+const PRE={
+anbn:{n:"aⁿbⁿ (n ≥ 0)",st:"q0",z:"Z",f:"q2",acc:"aabb",rej:"aab",d:"Push an A for every a, pop one A for every b. Accept when the input ends and only Z is left.",
+tr:"q0,a,Z->q0,AZ\nq0,a,A->q0,AA\nq0,b,A->q1,e\nq1,b,A->q1,e\nq0,e,Z->q2,Z\nq1,e,Z->q2,Z"},
+par:{n:"Balanced parentheses",st:"q0",z:"Z",f:"q1",acc:"(()())",rej:"(()",d:"Push P for every opening bracket, pop P for every closing bracket.",
+tr:"q0,(,Z->q0,PZ\nq0,(,P->q0,PP\nq0,),P->q0,e\nq0,e,Z->q1,Z"},
+pal:{n:"Even palindromes wwᴿ over {a,b}",st:"q0",z:"Z",f:"q2",acc:"abba",rej:"abab",d:"Not deterministic. It pushes the first half, guesses the middle with an epsilon move, then matches the second half against the stack.",
+tr:"q0,a,Z->q0,AZ\nq0,b,Z->q0,BZ\nq0,a,A->q0,AA\nq0,a,B->q0,AB\nq0,b,A->q0,BA\nq0,b,B->q0,BB\nq0,e,Z->q1,Z\nq0,e,A->q1,A\nq0,e,B->q1,B\nq1,a,A->q1,e\nq1,b,B->q1,e\nq1,e,Z->q2,Z"},
+eq:{n:"Equal number of a's and b's",st:"q0",z:"Z",f:"q1",acc:"baab",rej:"aabbb",d:"The stack holds the extra symbol seen so far. An opposite symbol cancels one from the top.",
+tr:"q0,a,Z->q0,AZ\nq0,b,Z->q0,BZ\nq0,a,A->q0,AA\nq0,b,B->q0,BB\nq0,a,B->q0,e\nq0,b,A->q0,e\nq0,e,Z->q1,Z"},
+a2b:{n:"aⁿb²ⁿ",st:"q0",z:"Z",f:"q2",acc:"aabbbb",rej:"aabbb",d:"Push two A's for each a, then pop one A for each b.",
+tr:"q0,a,Z->q0,AAZ\nq0,a,A->q0,AAA\nq0,b,A->q1,e\nq1,b,A->q1,e\nq0,e,Z->q2,Z\nq1,e,Z->q2,Z"},
+cu:{n:"Custom (edit the table above)",st:"q0",z:"Z",f:"q1",acc:"",rej:"",d:"Write your own transitions in the box. Symbols are single characters.",tr:"# example: accepts a^n b^n, n at least 1\nq0,a,Z->q0,AZ\nq0,a,A->q0,AA\nq0,b,A->q1,e\nq1,b,A->q1,e\nq1,e,Z->q2,Z"}
+};
+for(const k in PRE){const o=document.createElement('option');o.value=k;o.textContent=PRE[k].n;$('pre').appendChild(o)}
+let path=[],idx=0,W='',Zs='Z';
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function load(){const p=PRE[$('pre').value];$('tr').value=p.tr;$('st').value=p.st;$('z').value=p.z;$('fs').value=p.f;$('mode').value='final';$('note').textContent=p.d;if($('pre').value==='cu')$('fs').value='q2';
+ $('w').value=p.acc;path=[];$('res').textContent='Press Run PDA to see the computation.';$('vw').innerHTML='';$('steps').innerHTML='';$('ctl').hidden=true;$('perr').textContent=''}
+function tape(i){let h='';for(let k=0;k<W.length;k++)h+=`<span class="t ${k<i?'y':k===i?'x':'z'}">${esc(W[k])}</span>`;return h||'<span class="sub">(empty string)</span>'}
+function show(){
+ if(!path.length)return;const n=path[idx];
+ const st=[...n.s].map((c,k)=>`<span class="t ${k===0?'x':'z'}">${esc(c)}</span>`).join('')||'<span class="sub">empty</span>';
+ $('vw').innerHTML=`<div><b>Input tape</b><div class="tiles">${tape(n.i)}</div><p>State: <b>${esc(n.q)}</b></p></div><div><b>Stack</b> <span class="sub">(top first)</span><div class="stack">${st}<div class="base">bottom</div></div></div>`;
+ $('pos').textContent=`Step ${idx} of ${path.length-1}`;$('prev').disabled=idx===0;$('next').disabled=idx===path.length-1;
+ document.querySelectorAll('#steps tr[data-i]').forEach(r=>r.classList.toggle('sel',+r.dataset.i===idx))}
+function run(){
+ const {T,err}=parse($('tr').value);$('perr').textContent=err.join(' | ');if(err.length||!T.length){if(!T.length&&!err.length)$('perr').textContent='Add at least one transition.';return}
+ W=$('w').value.replace(/\s/g,'');Zs=($('z').value||'Z')[0];
+ const F=new Set($('fs').value.split(',').map(s=>s.trim()).filter(Boolean));
+ const r=sim(T,W,$('st').value.trim(),Zs,F,$('mode').value);path=pathOf(r);idx=0;
+ const ok=r.found>=0;
+ $('res').innerHTML=`<span class="tag ${ok?'acc':'rej'}">${ok?'Accepted':'Rejected'}</span> Explored ${r.nodes.length} configurations. `+(ok?`The accepting run has ${path.length-1} moves.`:(r.cut?'The search hit the limit before finishing. ':'')+`No run ends in acceptance. Showing the closest attempt.`);
+ let h='<tr><th>Step</th><th>State</th><th>Input left</th><th>Stack (top first)</th><th>Move used</th></tr>';
+ path.forEach((n,k)=>{h+=`<tr data-i="${k}"><td>${k}</td><td>${esc(n.q)}</td><td>${esc(W.slice(n.i))||'ε'}</td><td>${esc(n.s)||'ε'}</td><td>${n.t?esc(n.t.q+','+(n.t.a||'ε')+','+n.t.s+' → '+n.t.r+','+(n.t.p||'ε')):'start'}</td></tr>`});
+ $('steps').innerHTML=h;$('ctl').hidden=false;show()}
+$('pre').onchange=load;
+$('run').onclick=run;
+$('prev').onclick=()=>{if(idx>0){idx--;show()}};
+$('next').onclick=()=>{if(idx<path.length-1){idx++;show()}};
+$('steps').onclick=e=>{const r=e.target.closest('tr[data-i]');if(r){idx=+r.dataset.i;show()}};
+$('ea').onclick=()=>{$('w').value=PRE[$('pre').value].acc;run()};
+$('er').onclick=()=>{$('w').value=PRE[$('pre').value].rej;run()};
+$('w').onkeydown=e=>{if(e.key==='Enter')run()};
+load();
+</script>
+</body>
+</html>
